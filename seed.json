@@ -1,0 +1,172 @@
+{
+ "cfg/main": {
+  "chars": [
+   {
+    "auto": false,
+    "id": "yodasz",
+    "lastSwap": 0,
+    "name": "Yodasz",
+    "prio": "core",
+    "slots": [],
+    "vip": true
+   },
+   {
+    "auto": false,
+    "id": "stanowski",
+    "lastSwap": 0,
+    "name": "STANOWSKI",
+    "prio": "core",
+    "slots": [],
+    "vip": true
+   },
+   {
+    "auto": false,
+    "id": "bieluch",
+    "lastSwap": 0,
+    "name": "Bieluch",
+    "prio": "core",
+    "slots": [],
+    "vip": true
+   },
+   {
+    "auto": false,
+    "id": "czamuch",
+    "lastSwap": 0,
+    "name": "Czamuch",
+    "prio": "grow",
+    "slots": [],
+    "vip": true
+   },
+   {
+    "auto": true,
+    "id": "gazuch",
+    "lastSwap": 0,
+    "name": "Gazuch",
+    "prio": "drop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": true,
+    "id": "wermikulit",
+    "lastSwap": 0,
+    "name": "Wermikulit",
+    "prio": "drop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": false,
+    "id": "speluch",
+    "lastSwap": 0,
+    "name": "Speluch",
+    "prio": "drop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": false,
+    "id": "bez-nicku",
+    "lastSwap": 0,
+    "name": "------",
+    "prio": "drop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": true,
+    "id": "magnuscarlsen",
+    "lastSwap": 0,
+    "name": "MagnusCarlsen",
+    "prio": "drop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": false,
+    "id": "salomon",
+    "lastSwap": 0,
+    "name": "Salomon",
+    "prio": "drop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": false,
+    "id": "angus",
+    "lastSwap": 0,
+    "name": "Angus",
+    "prio": "drop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": false,
+    "id": "slash",
+    "lastSwap": 0,
+    "name": "Slash",
+    "prio": "shop",
+    "slots": [],
+    "vip": false
+   },
+   {
+    "auto": false,
+    "id": "shopeczek",
+    "lastSwap": 0,
+    "name": "Shopeczek",
+    "prio": "shop",
+    "slots": [],
+    "vip": false
+   }
+  ],
+  "maxClients": 3,
+  "players": [
+   {
+    "id": "czami",
+    "name": "CzaMi"
+   },
+   {
+    "id": "ksiezyc",
+    "name": "Księżyc"
+   },
+   {
+    "id": "leon",
+    "name": "Leon"
+   },
+   {
+    "id": "pawel",
+    "name": "Paweł"
+   },
+   {
+    "id": "marco",
+    "name": "Marco"
+   },
+   {
+    "id": "huter",
+    "name": "Huter"
+   },
+   {
+    "id": "ezvay",
+    "name": "Ezvay"
+   }
+  ]
+ },
+ "avail/2026-12-07_ezvay": {
+  "p": "ezvay",
+  "w": "2026-12-07",
+  "h": "000000001111111100000000000000001111111100000000000000001111111100000000000000001111111100000000000000001111111100000000000000001111111100000000000000001111111100000000",
+  "at": 1796982532866
+ },
+ "avail/2026-12-07_marco": {
+  "p": "marco",
+  "w": "2026-12-07",
+  "h": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111110000000000000000111111110000000000000000111111110000000000000000",
+  "at": 1796981844856
+ },
+ "avail/2026-12-07_pawel": {
+  "p": "pawel",
+  "w": "2026-12-07",
+  "h": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111000000000000000011111111000000000000000011111111",
+  "at": 1796981913882
+ }
+}

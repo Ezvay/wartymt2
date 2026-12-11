@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warty Metin2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Saira+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rzeczowa tablica dyżurów gildii, szybka w użyciu
+   IDEA: rozpiska wart na drzwiach koszar – siatka godzin, wpisane nicki, dziury na czerwono
+   PICTURE: sama siatka grafiku i mapa pokrycia tygodnia
+   COLOUR/TYPE: laka #7d1712 w pasie, złoto #c99a2e dla ważnych postaci, kolory graczy; Saira Condensed + IBM Plex Sans
+   LAYOUT: pas z tytułem i tygodniem, zakładki, grafik dnia obok mapy tygodnia; pod 600px wszystko w kolumnie */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141011);--ink:light-dark(#1b1414,#f1e9e4);--mut:light-dark(#6b5f5c,#a99c97);--line:light-dark(#e9e1de,#2f2627);--card:light-dark(#faf6f4,#1d1718);--lac:light-dark(#7d1712,#5e110d);--gold:light-dark(#b8861b,#d9ad48);--goldbg:light-dark(#fbf1d8,#2e2410);--gap:light-dark(#d93a26,#ff6a52);--ok:light-dark(#2f7d4f,#5cc98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--lac);color:#fff;border-color:var(--lac)}
+select,input[type=number],input[type=text]{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.mut{color:var(--mut)}
+.chip{display:inline-block;padding:2px 8px;border-radius:6px;color:#1b1414;font-weight:600;font-size:14px;white-space:nowrap}
+.gold{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--lac);color:#fff;padding:24px 0 0}
+.top .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(36px,6vw,52px);letter-spacing:.5px}
+.top p{margin:4px 0 0;opacity:.85;font-size:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+.ctl select{background:#fff;color:#1b1414;border:0}
+.wkl{font-weight:600;min-width:12em}
+.st{font-size:13px;opacity:.85}
+.tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto}
+.tabs button{flex:none;min-height:46px;padding:0 18px;border:0;border-radius:10px 10px 0 0;background:transparent;color:#fff;font-weight:600;opacity:.8}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header class="top"><div class="wrap">
+ <div><h1>Warty</h1><p>Yodasz, Stanowski i Bieluch 24/7 · max 3 urządzenia na konto, zmiana co 24 h</p></div>
+ <div class="ctl">
+  <button class="btn" data-wk="-1" aria-label="Poprzedni tydzień">‹</button><select class="wkl" id="wkl" aria-label="Tydzień"></select><button class="btn" data-wk="1" aria-label="Następny tydzień">›</button><button class="btn" data-wk="0">Ten tydzień</button>
+  <label>Jestem <select id="me"></select></label><span class="st" id="st">Łączenie…</span>
+ </div>
+</div><div class="wrap"><nav class="tabs" role="tablist">
+ <button data-tab="grafik">Grafik</button><button data-tab="dost">Dostępność</button><button data-tab="dev">Postacie i urządzenia</button><button data-tab="sug">Sugestie zmian</button>
+</nav></div></header>
+
+<style>
+main.wrap{padding-top:24px;padding-bottom:48px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.box.vip{border-color:var(--gold);background:var(--goldbg)}
+.box b{display:block;font:700 30px/1.1 "Saira Condensed",sans-serif}
+.box small{color:var(--mut);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.days button{min-height:40px;min-width:52px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+table.g th,table.g td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap}
+table.g thead th{font:700 16px "Saira Condensed",sans-serif;position:sticky;top:0;background:var(--bg)}
+table.g th.vip{color:var(--gold)}
+table.g td.vip{background:var(--goldbg)}
+table.g tr.now td,table.g tr.now th{box-shadow:inset 0 2px 0 var(--gold)}
+td.gap{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--gap) 22%,transparent) 6px 12px)!important;color:var(--gap);font-weight:600}
+.hr{color:var(--mut);font-variant-numeric:tabular-nums;width:3.5em}
+.heat{display:grid;grid-template-columns:2.6em repeat(24,minmax(0,1fr));gap:2px;font-size:11px}
+.heat i{aspect-ratio:1;border-radius:2px;background:var(--gap);cursor:pointer}
+.heat i.p{background:var(--gold)}.heat i.o{background:var(--ok)}
+.heat span{cursor:pointer;font-weight:600;align-self:center}
+.heat span.sel{color:var(--gold)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:8px 0 20px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bar div{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bar div i{display:block;height:100%}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+h2{font-size:26px;margin:0 0 10px}h3{font-size:20px}
+.hint{font-size:14px;color:var(--mut);margin:0 0 14px;max-width:70ch}
+.toggle{display:flex;gap:8px;align-items:center;font-size:14px;margin:10px 0}
+.toggle input{width:20px;height:20px}
+table.g td[data-cell]{cursor:pointer}
+table.g td[data-cell]:hover{outline:2px solid var(--gold);outline-offset:-2px}
+td.sub .chip::after{content:" ⇄";font-weight:700}
+td.gap.sub{color:var(--gold)}
+.subs{border:2px solid var(--gold);border-radius:12px;padding:14px;margin-bottom:24px;background:var(--goldbg)}
+.subs h2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.subs ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.subs li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.subs li .when{font:700 18px "Saira Condensed",sans-serif;white-space:nowrap}
+.subs li .act{margin-left:auto;display:flex;gap:6px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlgc{background:var(--bg);border-radius:14px;padding:20px;width:min(440px,100%);display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dlgc h3,.dlgc .full{grid-column:1/-1}
+.dlgc label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.dlgc select,.dlgc input{width:100%}
+</style>
+<main class="wrap">
+<section id="v-grafik" hidden>
+ <div class="sum" id="sum"></div>
+ <div class="subs"><h2>Potrzebne zastępstwa <button class="btn pri" data-newsub="1">Zgłoś zastępstwo</button></h2>
+  <p class="hint" style="margin:0 0 8px">Nie możesz grać w swojej godzinie? Kliknij kratkę w grafiku albo przycisk powyżej. Na liście widać, kto ma urządzenie na tym koncie i jest wtedy wolny.</p>
+  <ul id="subl"></ul></div>
+ <div class="two">
+  <div><h2>Grafik dnia</h2><div class="days" id="days"></div>
+   <label class="toggle"><input type="checkbox" id="drops"> Pokaż dropki i shopy (grane przy okazji, gdy ktoś i tak jest online)</label>
+   <div class="scroll"><table class="g" id="dayt"></table></div></div>
+  <div><h2>Pokrycie tygodnia</h2><p class="hint">Każdy kwadrat to godzina dla trójki Yodasz + Stanowski + Bieluch. Kliknij dzień, żeby go otworzyć.</p>
+   <div class="heat" id="heat"></div>
+   <div class="leg"><span><i style="background:var(--ok)"></i>cała trójka</span><span><i style="background:var(--gold)"></i>niepełna</span><span><i style="background:var(--gap)"></i>nikt</span></div>
+   <h3>Godziny w tym tygodniu</h3><div id="load"></div></div>
+ </div>
+</section>
+
+<style>
+.atools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+#ag{border-collapse:separate;border-spacing:3px;width:100%;max-width:760px;user-select:none;-webkit-user-select:none}
+#ag th{font-size:13px;font-weight:600;padding:2px 4px;cursor:pointer;touch-action:pan-y}
+#ag thead th{font:700 15px "Saira Condensed",sans-serif;white-space:nowrap}
+#ag th.hr{text-align:right}
+#ag td{height:26px;border-radius:5px;background:var(--card);border:1px solid var(--line);touch-action:none;cursor:pointer;text-align:center;font-size:11px;color:var(--mut);padding:0}
+#ag td.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.rng{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:14px;max-width:760px}
+.rng .dd{display:flex;flex-wrap:wrap;gap:4px}
+.rng .dd button{min-height:40px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.rng .dd button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rng .dd button.q{font-weight:500;color:var(--mut)}
+.rng .dd button.vip{border-color:var(--gold);color:var(--gold)}
+.rng .dd button.vip[aria-pressed=true]{background:var(--gold);color:#fff}
+.rng .btn.no{border-color:var(--gap);color:var(--gap)}
+</style>
+<section id="v-dost" hidden>
+ <h2>Kiedy możesz grać?</h2>
+ <p class="hint">Wybierz dni i godziny „od–do” albo przeciągnij prostokąt na siatce: od kratki startowej do końcowej. Zakres przez północ, np. 22–06, przechodzi na następny dzień. Liczba w kratce mówi, ile innych osób może wtedy grać. Na telefonie przewijaj, trzymając palec na kolumnie godzin.</p>
+ <div class="rng" id="wants"></div>
+ <div class="rng" id="amode"></div>
+ <div class="rng" id="rng"></div>
+ <div class="atools"><label>Gracz <select id="who"></select></label>
+  <button class="btn" id="copy">Kopiuj z poprzedniego tygodnia</button><button class="btn" id="clr">Wyczyść tydzień</button><span class="mut" id="acount"></span></div>
+ <table id="ag"></table>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);display:flex;flex-direction:column;gap:10px}
+.card.vip{border:2px solid var(--gold);background:var(--goldbg)}
+.card h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card.vip h3{color:var(--gold)}
+.tag{font:500 12px "IBM Plex Sans",sans-serif;color:var(--mut);white-space:nowrap}
+.slots{display:flex;flex-wrap:wrap;gap:6px}
+.slot.free{border:1px dashed var(--line);color:var(--mut);background:none}
+.lock{font-size:14px}.lock.no{color:var(--ok)}.lock.yes{color:var(--gap)}
+.frm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.frm select{width:100%}.frm .btn{grid-column:1/-1}
+.frm label{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;grid-column:1/-1}
+.set{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin:28px 0 14px}
+.log{list-style:none;padding:0;margin:0;font-size:14px}.log li{padding:6px 0;border-bottom:1px solid var(--line)}
+</style>
+<section id="v-dev" hidden>
+ <h2>Postacie i urządzenia</h2>
+ <p class="hint">Każde konto ma maksymalnie 3 urządzenia (osoby). Dopóki konto ma puste sloty, grafik korzysta z propozycji przydziału liczonej z dostępności. Wpisanie kogoś na wolny slot nie zakłada blokady. Dopiero zmiana urządzenia blokuje postać na 24 h. „Korekta danych” poprawia wpis bez blokady.</p>
+ <div class="cards" id="cards"></div>
+ <div class="set"><label>Ile postaci naraz może prowadzić jedna osoba <input type="number" id="maxc" min="1" max="8" style="width:5em"></label>
+  <label>Nowy gracz <input type="text" id="np" maxlength="20" placeholder="nick"></label><button class="btn" id="addp">Dodaj gracza</button></div>
+ <h3>Historia zmian</h3><ul class="log" id="log"></ul>
+</section>
+
+<style>
+.sug{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:10px}
+.sug li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--card)}
+.sug li.vip{border-color:var(--gold)}
+.sug .when{font:700 18px "Saira Condensed",sans-serif;white-space:nowrap}
+.trio{border:2px solid var(--gold);background:var(--goldbg);border-radius:12px;padding:16px;margin-bottom:24px}
+</style>
+<section id="v-sug" hidden>
+ <h2>Kiedy i kogo przepiąć</h2>
+ <p class="hint">Aplikacja szuka dziur w obsadzie i sprawdza, kto mógłby je zapełnić, gdyby dostał slot. Uwzględnia blokadę 24 h, więc kolejne zmiany tej samej postaci są rozpisane co najmniej co dobę.</p>
+ <div id="prop"></div>
+ <div id="trio"></div>
+ <ul class="sug" id="sugl"></ul>
+</section>
+</main>
+<div class="dlg" id="dlg" hidden><form class="dlgc" id="dlgf">
+ <h3>Zgłoś potrzebne zastępstwo</h3>
+ <label class="full">Postać <select id="sc"></select></label>
+ <label>Dzień <select id="sd"></select></label><label>Kto nie może <select id="sp"></select></label>
+ <label>Od <select id="sf"></select></label><label>Do <select id="sto"></select></label>
+ <label class="full">Notatka (opcjonalnie) <input type="text" id="sn" maxlength="80"></label>
+ <button type="button" class="btn" id="scan">Anuluj</button><button type="submit" class="btn pri">Zgłoś</button>
+</form></div>
+<div class="dlg" id="keybox" hidden><form class="dlgc" id="keyf">
+ <h3>Hasło drużyny</h3>
+ <label class="full">Wpisz hasło, które dostałeś od lidera <input type="password" id="keyin" autocomplete="current-password" required></label>
+ <p class="full" id="keyerr" style="margin:0;color:var(--gap);font-size:14px"></p>
+ <button type="submit" class="btn pri full">Wejdź</button>
+</form></div>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;display:none;max-width:90vw"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// Połączenie z serwerem: lokalna kopia wszystkich dokumentów, zmiany na żywo przez Socket.io
+function makeDb(){return new Promise(resolve=>{
+ if(typeof io==='undefined'){resolve(null);return}
+ const KEYK='warty_key';let key='';try{key=localStorage.getItem(KEYK)||''}catch(e){}
+ const sock=io({auth:{key}});
+ const M=new Map(),L=new Set();let ready=false,tried=!!key;
+ const fire=()=>L.forEach(f=>{try{f()}catch(e){console.error(e)}});
+ const snapDoc=p=>{const d=M.get(p);return {id:p.slice(p.indexOf('/')+1),exists:d!==undefined,data:()=>d,metadata:{fromCache:false}}};
+ const send=(ev,payload)=>new Promise((ok,bad)=>sock.timeout(8000).emit(ev,payload,(err,r)=>{if(err)bad(new Error('Brak połączenia z serwerem'));else if(r&&r.error)bad(new Error(r.error));else ok()}));
+ const listen=fn=>{L.add(fn);if(ready)fn();return ()=>L.delete(fn)};
+ const doc=p=>({
+  get:async()=>snapDoc(p),
+  set:d=>{const v=JSON.parse(JSON.stringify(d));M.set(p,v);fire();return send('set',{path:p,data:v})},
+  update:d=>{const v={...(M.get(p)||{}),...JSON.parse(JSON.stringify(d))};M.set(p,v);fire();return send('set',{path:p,data:v})},
+  delete:()=>{M.delete(p);fire();return send('del',{path:p})},
+  onSnapshot:cb=>listen(()=>cb(snapDoc(p)))
+ });
+ const collection=col=>{const q={};
+  const run=()=>{let a=[...M.entries()].filter(([k])=>k.startsWith(col+'/')).map(([k,v])=>({id:k.slice(col.length+1),exists:true,data:()=>v,v}));
+   if(q.w)a=a.filter(x=>x.v&&x.v[q.w[0]]===q.w[1]);
+   if(q.o)a.sort((x,y)=>{const A=x.v[q.o[0]],B=y.v[q.o[0]];return (A>B?1:A<B?-1:0)*(q.o[1]==='desc'?-1:1)});
+   if(q.l)a=a.slice(0,q.l);return {docs:a,metadata:{fromCache:false}}};
+  const api={where:(f,op,v)=>{q.w=[f,v];return api},orderBy:(f,d)=>{q.o=[f,d||'asc'];return api},limit:n=>{q.l=n;return api},onSnapshot:cb=>listen(()=>cb(run()))};
+  return api};
+ const db={doc,collection};
+ const st=m=>{const s=document.getElementById('st');if(s)s.textContent=m};
+ sock.on('init',all=>{M.clear();Object.entries(all||{}).forEach(([k,v])=>M.set(k,v));if(!ready){ready=true;resolve(db)}else st('Na żywo');fire()});
+ sock.on('change',m=>{if(!m||typeof m.path!=='string')return;if(m.data===null)M.delete(m.path);else M.set(m.path,m.data);fire()});
+ sock.on('disconnect',()=>st('Rozłączono – łączę ponownie…'));
+ sock.on('connect_error',e=>{
+  if(!(e&&e.message==='auth'))return;
+  const box=document.getElementById('keybox'),inp=document.getElementById('keyin');
+  box.hidden=false;inp.focus();
+  document.getElementById('keyerr').textContent=tried?'Nieprawidłowe hasło.':'';
+  document.getElementById('keyf').onsubmit=ev=>{ev.preventDefault();const k=inp.value.trim();try{localStorage.setItem(KEYK,k)}catch(er){}tried=true;sock.auth={key:k};box.hidden=true;sock.connect()};
+ });
+})}
+</script>
+<script>
+{
+const DAY=864e5,DN=['Pn','Wt','Śr','Cz','Pt','So','Nd'],MON=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+const PRIO={core:'24/7',grow:'rozwój',drop:'dropek',shop:'shop'};
+const PAL=['#f2b8a2','#a8d5c2','#c3b6ef','#f5d58a','#9fc8ee','#f0a9c8','#c9d98f','#e3c7a6','#b5e0e8','#f7c59f','#d4b8e0','#bfe3a8'];
+const ch=(id,name,prio,vip,auto)=>({id,name,prio,vip,auto,slots:[],lastSwap:0});
+const DEF={maxClients:3,players:[{id:'czami',name:'CzaMi'},{id:'ksiezyc',name:'Księżyc'},{id:'leon',name:'Leon'},{id:'pawel',name:'Paweł'},{id:'marco',name:'Marco'},{id:'huter',name:'Huter'},{id:'ezvay',name:'Ezvay'}],
+chars:[ch('yodasz','Yodasz','core',true,false),ch('stanowski','STANOWSKI','core',true,false),ch('bieluch','Bieluch','core',true,false),ch('czamuch','Czamuch','grow',true,false),
+ch('gazuch','Gazuch','drop',false,true),ch('wermikulit','Wermikulit','drop',false,true),ch('speluch','Speluch','drop',false,false),ch('bez-nicku','------','drop',false,false),
+ch('magnuscarlsen','MagnusCarlsen','drop',false,true),ch('salomon','Salomon','drop',false,false),ch('angus','Angus','drop',false,false),ch('slash','Slash','shop',false,false),ch('shopeczek','Shopeczek','shop',false,false)]};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ls={get(k){try{return localStorage.getItem('warty_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('warty_'+k,v)}catch(e){}}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
+const wk=m=>m.getFullYear()+'-'+pad(m.getMonth()+1)+'-'+pad(m.getDate());
+const S={week:monday(new Date()),me:ls.get('me')||'',who:'',day:(new Date().getDay()+6)%7,tab:ls.get('tab')||'grafik',avail:{},subs:[],swaps:[],drops:false,live:false,fresh:false,paint:null,clr:0,prop:{},rdays:[0,1,2,3,4,5,6],rf:16,rt:22,wdoc:{},tpl:{},edit:'week',nw:1,prefs:{}};
+let cfg=clone(DEF),db=null,unA=null,unS=null,unT=null,HD=[];
+const TPL='stala';
+const W=p=>S.prefs[p]||[];
+const elig=(p,c)=>{const w=W(p);return !w.length||w.includes(c.id)};
+function merge(){const a={};cfg.players.forEach(p=>{const w=S.wdoc[p.id],t=S.tpl[p.id];if(w!=null)a[p.id]=w;else if(t)a[p.id]=t});S.avail=a}
+const cur=who=>(S.edit==='tpl'?(S.tpl[who]||''):(S.wdoc[who]!=null?S.wdoc[who]:(S.tpl[who]||''))).padEnd(168,'0');
+const setH=(who,h)=>{if(S.edit==='tpl'){S.tpl[who]=h;saveDoc(TPL,who,h)}else{S.wdoc[who]=h;saveDoc(wk(S.week),who,h)}};
+function buildHD(){HD=[];for(let t=0;t<=168;t++){const x=new Date(S.week);x.setDate(x.getDate()+Math.floor(t/24));x.setHours(t%24,0,0,0);HD.push(x.getTime())}}
+buildHD();
+const idxAt=ms=>{for(let t=0;t<168;t++)if(HD[t]>=ms)return t;return 168};
+const curIdx=()=>{const n=Date.now();for(let t=0;t<168;t++)if(HD[t]<=n&&n<HD[t+1])return t;return -1};
+const fmt=ms=>{const d=new Date(ms);return `${DN[(d.getDay()+6)%7]} ${d.getDate()}.${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const tl=t=>`${DN[Math.floor(t/24)]} ${pad(t%24)}:00`;
+const P=id=>cfg.players.find(p=>p.id===id);
+const pn=id=>P(id)?P(id).name:(id||'?');
+const pc=id=>{const i=cfg.players.findIndex(p=>p.id===id);return i<0?'#ccc':PAL[i%PAL.length]};
+const chip=id=>`<span class="chip" style="background:${pc(id)}">${esc(pn(id))}</span>`;
+const av=(p,t)=>(S.avail[p]||'')[t]==='1';
+const byP=pr=>cfg.chars.filter(c=>c.prio===pr);
+const E=c=>c.slots.length?c.slots:(S.prop[c.id]||[]);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+const setSt=m=>{$('#st').textContent=m};
+const opts=(a,v)=>a.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('');
+const subAt=(cid,t)=>S.subs.find(s=>s.c===cid&&s.t0<=t&&t<s.t1);
+
+// Propozycja przydziału kont (dla kont z pustymi slotami) liczona z dostępności i wyboru postaci
+function propose(){
+ const ps=cfg.players.filter(p=>(S.avail[p.id]||'').includes('1')).map(p=>p.id),out={};
+ if(!ps.length)return out;
+ const cov=ids=>{let n=0;for(let t=0;t<168;t++)if(ids.some(p=>av(p,t)))n++;return n};
+ const accounts={};cfg.chars.forEach(c=>c.slots.forEach(p=>accounts[p]=(accounts[p]||0)+1));
+ const greedy=(c,start,pen)=>{const ch=start.slice(),pool=ps.filter(p=>elig(p,c));
+  while(ch.length<3){let b=null,bs=-1e9,cur=cov(ch);
+   for(const p of pool){if(ch.includes(p))continue;const g=cov(ch.concat(p))-cur;const s=g+(W(p).includes(c.id)?8:0)-(pen?(accounts[p]||0)*pen:0);if(g>0&&s>bs){bs=s;b=p}}
+   if(!b)break;ch.push(b)}
+  return ch};
+ const core=byP('core'),emptyCore=core.filter(c=>!c.slots.length);
+ if(emptyCore.length){
+  let crew=[];
+  if((+cfg.maxClients||3)>=core.length){
+   const common=ps.filter(p=>emptyCore.every(c=>elig(p,c))),n=common.length;let best=null;
+   if(n<=3)crew=common.slice();else{for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++){const ids=[common[a],common[b],common[c]],v=cov(ids);if(!best||v>best.v)best={v,ids}}crew=best.ids}
+  }
+  emptyCore.forEach(c=>{out[c.id]=greedy(c,crew,crew.length?0:4);out[c.id].forEach(p=>accounts[p]=(accounts[p]||0)+1)});
+ }
+ for(const c of byP('grow').concat(byP('drop'),byP('shop'))){if(c.slots.length)continue;out[c.id]=greedy(c,[],c.prio==='grow'?10:6);out[c.id].forEach(p=>accounts[p]=(accounts[p]||0)+1)}
+ return out;
+}
+
+function schedule(){
+ const res={},mark={},load={},maxC=Math.max(1,+cfg.maxClients||3);
+ cfg.chars.forEach(c=>{res[c.id]=new Array(168).fill(null);mark[c.id]=new Array(168).fill(null)});
+ cfg.players.forEach(p=>load[p.id]=0);
+ const core=byP('core'),grow=byP('grow'),low=byP('drop').concat(byP('shop'));
+ for(let t=0;t<168;t++){
+  const used={};
+  const put=(c,p)=>{res[c.id][t]=p;used[p]=(used[p]||0)+1;load[p]=(load[p]||0)+1};
+  const pick=(c,need)=>{
+   const sb=subAt(c.id,t);mark[c.id][t]=sb||null;
+   if(sb&&sb.taker){put(c,sb.taker);return}
+   const cs=E(c).filter(p=>p&&(!sb||p!==sb.from)&&av(p,t)&&(used[p]||0)<maxC&&(!need||used[p]));
+   if(!cs.length)return;
+   let best=null,bs=-1e9;
+   for(const p of cs){const s=(W(p).includes(c.id)?1:0)+(t&&res[c.id][t-1]===p?6:0)+(used[p]?3:0)+(t<167&&av(p,t+1)?2:0)-(load[p]||0)*0.03;if(s>bs){bs=s;best=p}}
+   put(c,best);
+  };
+  core.map(c=>[c,E(c).filter(p=>p&&av(p,t)).length]).sort((a,b)=>a[1]-b[1]).forEach(([c])=>pick(c,false));
+  grow.forEach(c=>pick(c,false));
+  low.forEach(c=>pick(c,true));
+ }
+ return {res,mark,load};
+}
+
+function renderHead(){
+ const e=new Date(S.week);e.setDate(e.getDate()+6);
+ const m0=monday(new Date()),off=Math.round((S.week-m0)/(7*DAY)),wo=[];
+ for(let k=Math.min(-2,off);k<=Math.max(8,off);k++){const a=new Date(m0);a.setDate(a.getDate()+7*k);const b=new Date(a);b.setDate(b.getDate()+6);wo.push([k,`${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]}${k===0?' (ten)':k===1?' (następny)':''}`])}
+ $('#wkl').innerHTML=opts(wo,off);
+ $('#me').innerHTML='<option value="">—</option>'+opts(cfg.players.map(p=>[p.id,p.name]),S.me);
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+ ['grafik','dost','dev','sug'].forEach(v=>$('#v-'+v).hidden=v!==S.tab);
+}
+
+function canCover(s){const c=cfg.chars.find(x=>x.id===s.c);if(!c)return[];return E(c).filter(p=>p!==s.from&&(()=>{for(let t=s.t0;t<s.t1;t++)if(!av(p,t))return false;return true})())}
+function renderSubs(){
+ const L=S.subs.slice().sort((a,b)=>a.t0-b.t0);
+ $('#subl').innerHTML=L.length?L.map(s=>{const c=cfg.chars.find(x=>x.id===s.c),cc=canCover(s),id=esc(s.id);
+  return `<li><span class="when">${tl(s.t0)}–${pad(s.t1%24||24)}:00</span><span><b class="${c&&c.vip?'gold':''}">${esc(c?c.name:s.c)}</b> · ${chip(s.from)} nie może${s.note?` · <span class="mut">${esc(s.note)}</span>`:''}</span>
+  ${s.taker?`<span>Bierze: ${chip(s.taker)}</span>`:`<span class="mut">${cc.length?'Mogą: '+cc.map(pn).map(esc).join(', '):'Nikt z urządzeniem na tym koncie nie jest wolny'}</span>`}
+  <span class="act">${s.taker?`<button class="btn" data-free="${id}">Zwolnij</button>`:`<button class="btn pri" data-take="${id}">Biorę</button>`}<button class="btn" data-delsub="${id}" aria-label="Usuń zgłoszenie">Usuń</button></span></li>`}).join('')
+ :'<li class="mut">Brak zgłoszeń w tym tygodniu.</li>';
+}
+
+function renderGrafik(){
+ const {res,mark,load}=schedule(),core=byP('core'),grow=byP('grow');
+ let tog=0;for(let t=0;t<168;t++)if(core.every(c=>res[c.id][t]))tog++;
+ const any=Object.keys(S.avail).length,propUsed=cfg.chars.some(c=>!c.slots.length&&E(c).length);
+ $('#sum').innerHTML=core.concat(grow).map(c=>{const n=res[c.id].filter(Boolean).length;return `<div class="box${c.vip?' vip':''}"><small>${esc(c.name)}${!c.slots.length?' · propozycja':''}</small><b>${n}/168 h</b><small>${c.prio==='core'?`${168-n} h dziur`:'rozwój we własnym tempie'}</small></div>`}).join('')+
+  `<div class="box"><small>Cała trójka razem</small><b>${tog}/168 h</b><small>${any?Math.round(tog/1.68)+'% tygodnia':'nikt nie wpisał jeszcze dostępności'}</small></div>`;
+ renderSubs();
+ $('#days').innerHTML=DN.map((d,i)=>`<button data-day="${i}" aria-pressed="${i===S.day}">${d} ${new Date(HD[i*24]).getDate()}</button>`).join('');
+ const cols=core.concat(grow,S.drops?byP('drop').concat(byP('shop')):[]),ci=curIdx();
+ let h='<thead><tr><th class="hr">Godz.</th>'+cols.map(c=>`<th class="${c.vip?'vip':''}">${esc(c.name)}</th>`).join('')+'</tr></thead><tbody>';
+ for(let r=0;r<24;r++){const t=S.day*24+r;
+  h+=`<tr class="${t===ci?'now':''}"><th class="hr">${pad(r)}:00</th>`+cols.map(c=>{const p=res[c.id][t],sb=mark[c.id][t],cl=(c.vip?'vip ':'')+(sb?'sub ':'');
+   if(p)return `<td class="${cl}" data-cell="${esc(c.id)}|${t}|${esc(p)}" title="Kliknij, żeby zgłosić zastępstwo">${chip(p)}</td>`;
+   if(c.prio==='core'||sb)return `<td class="gap ${cl}" data-cell="${esc(c.id)}|${t}|">${sb?'szuka zastępstwa':'dziura'}</td>`;
+   return '<td class="mut">–</td>'}).join('')+'</tr>'}
+ $('#dayt').innerHTML=h+'</tbody>';
+ let hm='<span></span>'+Array.from({length:24},(_,i)=>`<b style="font-weight:400;color:var(--mut);text-align:center">${i%6?'':i}</b>`).join('');
+ for(let d=0;d<7;d++){hm+=`<span data-day="${d}" class="${d===S.day?'sel':''}">${DN[d]}</span>`;
+  for(let r=0;r<24;r++){const t=d*24+r,k=core.filter(c=>res[c.id][t]).length;hm+=`<i data-day="${d}" class="${k===core.length?'o':k?'p':''}" title="${DN[d]} ${pad(r)}:00 – ${k}/${core.length}"></i>`}}
+ $('#heat').innerHTML=hm;
+ const mx=Math.max(1,...Object.values(load));
+ $('#load').innerHTML=cfg.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><div><i style="width:${(load[p.id]||0)/mx*100}%;background:${pc(p.id)}"></i></div><span>${load[p.id]||0} h</span></div>`).join('')+(propUsed?'<p class="hint" style="margin-top:10px">Konta bez wpisanych slotów liczone są według propozycji przydziału (zakładka „Sugestie zmian”).</p>':'');
+ $('#drops').checked=S.drops;
+}
+
+function renderDost(){
+ const who=S.who||S.me||cfg.players[0].id;S.who=who;
+ const T=S.edit==='tpl',own=S.wdoc[who]!=null,hasT=!!S.tpl[who];
+ $('#who').innerHTML=opts(cfg.players.map(p=>[p.id,p.name]),who);
+ const H=Array.from({length:24},(_,i)=>[i,pad(i)+':00']),H2=Array.from({length:24},(_,i)=>[i+1,pad(i+1)+':00']);
+ $('#rng').innerHTML=`<div class="dd">${DN.map((d,i)=>`<button data-rd="${i}" aria-pressed="${S.rdays.includes(i)}">${d}</button>`).join('')}
+  <button class="q" data-rq="wd">Pn–Pt</button><button class="q" data-rq="we">Weekend</button><button class="q" data-rq="all">Wszystkie</button></div>
+  <label>Od <select id="rf">${opts(H,S.rf)}</select></label><label>do <select id="rt">${opts(H2,S.rt)}</select></label>
+  ${T?'':`<label>na <select id="rnw">${opts([[1,'ten tydzień'],[2,'2 tygodnie'],[4,'4 tygodnie'],[8,'8 tygodni']],S.nw)}</select></label>`}
+  <button class="btn pri" data-rset="1">Mogę grać</button><button class="btn no" data-rset="0">Nie mogę</button>`;
+ const wl=W(who),cs=cfg.chars.slice().sort((a,b)=>(b.vip?1:0)-(a.vip?1:0));
+ $('#wants').innerHTML=`<b style="font-size:15px">${esc(pn(who))} chce grać na:</b><div class="dd">${cs.map(c=>`<button data-want="${esc(c.id)}" aria-pressed="${wl.includes(c.id)}" class="${c.vip?'vip':''}">${esc(c.name)}</button>`).join('')}</div>
+  <span class="mut" style="font-size:14px">${wl.length?'Propozycja przydziału wpisze '+esc(pn(who))+' tylko na zaznaczone konta.':'Nic nie zaznaczone = może grać na każdej postaci.'}</span>`;
+ $('#amode').innerHTML=`<div class="dd"><button data-em="week" aria-pressed="${!T}">Wybrany tydzień</button><button data-em="tpl" aria-pressed="${T}">Stały tydzień</button></div>
+  <span class="mut" style="font-size:14px">${T?'Stałe godziny przechodzą na każdy tydzień, w którym nie zaznaczysz nic osobno.':own?'Ten tydzień ma osobny wpis.'+(hasT?' <button class="btn" data-reset="1">Wróć do stałego</button>':''):hasT?'Ten tydzień korzysta ze stałego grafiku. Zmiana tutaj zapisze osobny wpis tylko na ten tydzień.':'Brak wpisu na ten tydzień.'}</span>`;
+ const h=S.paint?S.paint.buf.join(''):cur(who),src=T?S.tpl:S.avail;
+ let g='<thead><tr><th></th>'+DN.map((d,i)=>`<th data-col="${i}">${d}${T?'':' '+new Date(HD[i*24]).getDate()}</th>`).join('')+'</tr></thead><tbody>';
+ for(let r=0;r<24;r++){g+=`<tr><th class="hr" data-row="${r}">${pad(r)}</th>`;
+  for(let d=0;d<7;d++){const t=d*24+r,o=cfg.players.filter(p=>p.id!==who&&(src[p.id]||'')[t]==='1').length;g+=`<td data-t="${t}" class="${h[t]==='1'?'on':''}">${o||''}</td>`}g+='</tr>'}
+ $('#ag').innerHTML=g+'</tbody>';
+ $('#acount').textContent=`${(h.match(/1/g)||[]).length} h zaznaczone`;
+ $('#copy').hidden=T;
+}
+
+function renderDev(){
+ const now=Date.now(),order=['core','grow','drop','shop'];
+ const cs=cfg.chars.slice().sort((a,b)=>(b.vip?1:0)-(a.vip?1:0)||order.indexOf(a.prio)-order.indexOf(b.prio));
+ $('#cards').innerHTML=cs.map(c=>{const lu=(c.lastSwap||0)+DAY,lk=now<lu&&c.slots.length,id=esc(c.id),pr=S.prop[c.id]||[];
+  const sl=c.slots.map(chip).join('')+'<span class="chip slot free">wolny</span>'.repeat(Math.max(0,3-c.slots.length));
+  const outs=c.slots.map(p=>[p,pn(p)+' oddaje']).concat(c.slots.length<3?[['','wolny slot']]:[]);
+  const ins=cfg.players.filter(p=>!c.slots.includes(p.id)).map(p=>[p.id,p.name+' wchodzi']);
+  return `<div class="card${c.vip?' vip':''}"><h3>${esc(c.name)}<span class="tag">${PRIO[c.prio]||''}${c.auto?' · autołowy':''}</span></h3>
+  <div class="slots">${sl}</div>
+  ${(()=>{const w=cfg.players.filter(p=>W(p.id).includes(c.id));return w.length?`<div style="font-size:14px"><span class="mut">Chcą grać:</span> ${w.map(p=>chip(p.id)).join(' ')}</div>`:''})()}
+  ${!c.slots.length?`<div style="font-size:14px">${pr.length?`Propozycja: ${pr.map(chip).join(' ')} <button class="btn pri" style="margin-top:6px;width:100%" data-acc="${id}">Przyjmij propozycję</button>`:'<span class="mut">Propozycja pojawi się, gdy gracze wpiszą dostępność.</span>'}</div>`:
+   `<div class="lock ${lk?'yes':'no'}">${lk?`Zablokowane do ${fmt(lu)} (jeszcze ${Math.ceil((lu-now)/36e5)} h)`:'Można zmienić urządzenie teraz'}</div>`}
+  <div class="frm"><select id="o-${id}" aria-label="Kto oddaje">${opts(outs)}</select><select id="i-${id}" aria-label="Kto wchodzi">${opts(ins)}</select>
+  <label><input type="checkbox" id="f-${id}"> Korekta danych (bez blokady)</label>
+  <label>Typ <select data-prio="${id}">${opts(Object.entries(PRIO),c.prio)}</select><input type="checkbox" data-vip="${id}"${c.vip?' checked':''}> ważna</label>
+  <button class="btn" data-swap="${id}">${c.slots.length<3?'Wpisz / zmień urządzenie':'Zapisz zmianę urządzenia'}</button></div></div>`}).join('');
+ $('#maxc').value=cfg.maxClients||3;
+ $('#log').innerHTML=S.swaps.length?S.swaps.map(s=>{const c=cfg.chars.find(x=>x.id===s.c);return `<li><b>${esc(fmt(+s.at||0))}</b> · ${esc(c?c.name:s.c)}: ${s.out?esc(pn(s.out))+' → ':'wolny slot → '}${esc(pn(s.in))}${s.force?' <span class="mut">(korekta)</span>':''}</li>`}).join(''):'<li class="mut">Brak zmian.</li>';
+}
+
+function suggest(){
+ const now=Date.now(),ws=HD[0],we=HD[168],out=[];
+ for(const c of byP('core').concat(byP('grow'))){
+  if(!c.slots.length)continue;
+  const slots=c.slots.slice();let last=c.lastSwap||0;
+  for(let k=0;k<3;k++){
+   const tLock=Math.max(now,last+DAY);if(tLock>=we)break;
+   let best=null;const cnt=t=>slots.filter(p=>p&&av(p,t)).length;
+   const os=slots.map((o,si)=>[o,si]);if(slots.length<3)os.push([null,slots.length]);
+   for(const [o,si] of os){const at=o?tLock:Math.max(now,ws),i0=at<=ws?0:idxAt(at);
+    for(const p of cfg.players){if(slots.includes(p.id))continue;let gain=0,lost=0;
+     for(let t=i0;t<168;t++){const n=cnt(t),pa=av(p.id,t);if(!n&&pa)gain++;else if(n===1&&o&&av(o,t)&&!pa)lost++}
+     const net=gain-lost;if(net>0&&(!best||net>best.net))best={c,o,si,p:p.id,gain,lost,net,at}}}
+   if(!best)break;out.push(best);
+   if(best.o){slots[best.si]=best.p;last=best.at}else slots.push(best.p);
+  }}
+ return out;
+}
+
+function renderSug(){
+ const pend=cfg.chars.filter(c=>!c.slots.length&&(S.prop[c.id]||[]).length);
+ $('#prop').innerHTML=`<div class="trio"><h3 class="gold">Proponowany przydział kont</h3>
+  <p class="hint" style="margin:6px 0 10px">Liczony z wpisanej dostępności tak, żeby pokryć jak najwięcej godzin. Yodasz, Stanowski i Bieluch dostają tę samą ekipę, żeby ten, kto ma wartę, prowadził całe party. Wpisanie osób na puste sloty nie zakłada blokady 24 h.</p>
+  ${pend.length?`<ul class="sug" style="margin:0 0 10px">${pend.map(c=>`<li class="${c.vip?'vip':''}"><b class="${c.vip?'gold':''}">${esc(c.name)}</b><span>${(S.prop[c.id]).map(chip).join(' ')}</span><button class="btn" data-acc="${esc(c.id)}">Przyjmij</button></li>`).join('')}</ul>
+  <button class="btn pri" data-accall="1">Przyjmij cały przydział</button>`:`<p class="mut" style="margin:0">${Object.keys(S.avail).length?'Wszystkie konta mają wpisane sloty.':'Najpierw niech każdy zaznaczy swoją dostępność w zakładce „Dostępność”.'}</p>`}</div>`;
+ const sg=suggest(),now=Date.now();
+ $('#trio').innerHTML='';
+ $('#sugl').innerHTML=sg.length?sg.map(s=>`<li class="${s.c.vip?'vip':''}"><span class="when">${s.at<=now+6e4?'Teraz':esc(fmt(s.at))}</span>
+  <span><b class="${s.c.vip?'gold':''}">${esc(s.c.name)}</b>: ${s.o?chip(s.o)+' oddaje → ':'wolny slot → '}${chip(s.p)}</span>
+  <span class="mut">+${s.gain} h pokrycia${s.lost?`, −${s.lost} h`:''}</span>
+  ${s.at<=now+6e4?`<button class="btn pri" data-do="${esc(s.c.id)}|${esc(s.o||'')}|${esc(s.p)}">Zrób tę zmianę</button>`:''}</li>`).join('')
+  :`<li class="mut">Brak zmian urządzeń do zaproponowania dla kont z wpisanymi slotami.</li>`;
+}
+
+function renderAll(){merge();S.prop=propose();renderHead();({grafik:renderGrafik,dost:renderDost,dev:renderDev,sug:renderSug})[S.tab]()}
+
+async function saveCfg(n){
+ if(!db){cfg=n;renderAll();toast('Podgląd – zmiany nie są zapisywane');return true}
+ if(!S.fresh){toast('Poczekaj, aż dane się wczytają');return false}
+ try{await db.doc('cfg/main').set(n);return true}catch(e){toast('Nie zapisano: '+(e&&e.message||e));return false}
+}
+async function saveDoc(w,who,h){
+ if(!db){toast('Podgląd – zmiany nie są zapisywane');return}
+ try{await db.doc(`avail/${w}_${who}`).set({p:who,w,h,at:Date.now()})}catch(e){toast('Nie zapisano: '+(e&&e.message||e))}
+}
+async function doSwap(cid,o,i,force){
+ const c=cfg.chars.find(x=>x.id===cid);if(!c)return;
+ if(!i){toast('Wybierz, kto wchodzi');return}
+ const now=Date.now(),lu=(c.lastSwap||0)+DAY;
+ if(o&&!force&&now<lu){toast(`${c.name} jest zablokowany do ${fmt(lu)}`);return}
+ const n=clone(cfg),nc=n.chars.find(x=>x.id===cid);
+ if(o)nc.slots=nc.slots.map(s=>s===o?i:s);else{if(nc.slots.length>=3){toast('Brak wolnego slotu');return}nc.slots.push(i)}
+ if(o&&!force)nc.lastSwap=now;
+ if(!(await saveCfg(n)))return;
+ if(db)try{await db.doc('swaps/'+now.toString(36)+Math.random().toString(36).slice(2,6)).set({c:cid,out:o||'',in:i,at:now,force:!!force,by:S.me||''})}catch(e){}
+ toast(`${c.name}: ${o?pn(o):'wolny slot'} → ${pn(i)}${o&&!force?' · blokada do '+fmt(now+DAY):''}`);
+}
+async function accept(ids){
+ const n=clone(cfg);let k=0;
+ ids.forEach(id=>{const c=n.chars.find(x=>x.id===id),p=S.prop[id];if(c&&!c.slots.length&&p&&p.length){c.slots=p.slice(0,3);k++}});
+ if(!k)return;
+ if(await saveCfg(n))toast(`Wpisano przydział dla ${k} ${k===1?'konta':'kont'}`);
+}
+
+async function subWrite(id,data){
+ if(!db){const i=S.subs.findIndex(s=>s.id===id);if(data===null){if(i>=0)S.subs.splice(i,1)}else if(i>=0)S.subs[i]=data;else S.subs.push(data);renderAll();return}
+ try{if(data===null)await db.doc('subs/'+id).delete();else await db.doc('subs/'+id).set(data)}catch(e){toast('Nie zapisano: '+(e&&e.message||e))}
+}
+function openSub(cid,t,p){
+ const core=byP('core');cid=cid||(core[0]&&core[0].id);if(t==null){const ci=curIdx();t=S.day*24+(ci>=0&&Math.floor(ci/24)===S.day?ci%24:18)}
+ $('#sc').innerHTML=opts(cfg.chars.map(c=>[c.id,c.name]),cid);
+ $('#sd').innerHTML=opts(DN.map((d,i)=>[i,`${d} ${new Date(HD[i*24]).getDate()}`]),Math.floor(t/24));
+ $('#sp').innerHTML=opts(cfg.players.map(x=>[x.id,x.name]),p||S.me||cfg.players[0].id);
+ $('#sf').innerHTML=opts(Array.from({length:24},(_,i)=>[i,pad(i)+':00']),t%24);
+ $('#sto').innerHTML=opts(Array.from({length:24},(_,i)=>[i+1,pad(i+1)+':00']),t%24+1);
+ $('#sn').value='';$('#dlg').hidden=false;$('#sc').focus();
+}
+$('#dlgf').addEventListener('submit',e=>{e.preventDefault();
+ const d=+$('#sd').value,f=+$('#sf').value,to=+$('#sto').value,t0=d*24+f,t1=Math.min(168,to>f?d*24+to:(d+1)*24+to);
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ subWrite(id,{id,w:wk(S.week),c:$('#sc').value,t0,t1,from:$('#sp').value,note:$('#sn').value.trim().slice(0,80),taker:'',by:S.me||'',at:Date.now()});
+ $('#dlg').hidden=true;toast('Zgłoszono potrzebne zastępstwo');
+});
+$('#scan').addEventListener('click',()=>{$('#dlg').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#dlg').hidden=true});
+
+function subWeek(){
+ buildHD();
+ if(typeof unA==='function')unA();if(typeof unS==='function')unS();unA=unS=null;S.wdoc={};if(db)S.subs=[];else S.subs=S.subs.filter(s=>s.w===wk(S.week));
+ if(!db){renderAll();return}
+ const w=wk(S.week);
+ unA=db.collection('avail').where('w','==',w).onSnapshot(s=>{const a={};s.docs.forEach(d=>{const x=d.data();if(x&&x.p)a[String(x.p)]=String(x.h||'')});S.wdoc=a;if(!S.paint)renderAll()},e=>toast('Błąd odczytu: '+(e&&e.message||e)));
+ unS=db.collection('subs').where('w','==',w).onSnapshot(s=>{S.subs=s.docs.map(d=>{const x=d.data();return {...x,id:String(x.id||d.id),t0:+x.t0,t1:+x.t1}});if(!S.paint)renderAll()},()=>{});
+ renderAll();
+}
+
+const setRange=async(who,v)=>{
+ if(!S.rdays.length){toast('Wybierz co najmniej jeden dzień');return}
+ const f=S.rf,to=S.rt,ap=s=>{const b=s.padEnd(168,'0').split('');S.rdays.forEach(d=>{const end=to>f?d*24+to:(d+1)*24+to;for(let t=d*24+f;t<end&&t<168;t++)b[t]=v});return b.join('')};
+ setH(who,ap(cur(who)));renderAll();
+ const n=S.edit==='tpl'?1:S.nw;
+ for(let k=1;k<n;k++){const m=new Date(S.week);m.setDate(m.getDate()+7*k);let base=S.tpl[who]||'';
+  if(db){try{const s=await db.doc(`avail/${wk(m)}_${who}`).get();if(s.exists)base=String(s.data().h||'')}catch(e){}}
+  await saveDoc(wk(m),who,ap(base))}
+ toast((v==='1'?'Zaznaczono':'Odznaczono')+(S.edit==='tpl'?' w stałym tygodniu':n>1?` na ${n} tygodnie`:''));
+};
+const fill=(who,ts)=>{const b=cur(who).split('');const v=ts.every(t=>b[t]==='1')?'0':'1';ts.forEach(t=>b[t]=v);setH(who,b.join(''));renderAll()};
+document.addEventListener('click',async e=>{
+ const g=k=>e.target.closest('['+k+']');let el;
+ if(el=g('data-tab')){S.tab=el.dataset.tab;ls.set('tab',S.tab);renderAll()}
+ else if(el=g('data-wk')){const d=+el.dataset.wk;if(!d)S.week=monday(new Date());else{const x=new Date(S.week);x.setDate(x.getDate()+7*d);S.week=x}subWeek()}
+ else if(el=g('data-day')){S.day=+el.dataset.day;renderAll()}
+ else if(el=g('data-cell')){const [c,t,p]=el.dataset.cell.split('|');openSub(c,+t,p)}
+ else if(el=g('data-newsub'))openSub();
+ else if(el=g('data-take')){if(!S.me){toast('Wybierz najpierw „Jestem” u góry');return}const s=S.subs.find(x=>x.id===el.dataset.take);if(!s)return;
+  const c=cfg.chars.find(x=>x.id===s.c);if(c&&!E(c).includes(S.me)){toast(`Nie masz urządzenia na koncie ${c.name} – potrzebna zmiana urządzenia`);return}
+  if(s.from===S.me){toast('To Twoje zgłoszenie');return}subWrite(s.id,{...s,taker:S.me})}
+ else if(el=g('data-free')){const s=S.subs.find(x=>x.id===el.dataset.free);if(s)subWrite(s.id,{...s,taker:''})}
+ else if(el=g('data-delsub'))subWrite(el.dataset.delsub,null);
+ else if(el=g('data-rd')){const d=+el.dataset.rd;S.rdays=S.rdays.includes(d)?S.rdays.filter(x=>x!==d):S.rdays.concat(d);renderAll()}
+ else if(el=g('data-rq')){S.rdays={wd:[0,1,2,3,4],we:[5,6],all:[0,1,2,3,4,5,6]}[el.dataset.rq];renderAll()}
+ else if(el=g('data-rset'))setRange(S.who,el.dataset.rset);
+ else if(el=g('data-want')){const w=S.who,id=el.dataset.want,l=W(w),n=l.includes(id)?l.filter(x=>x!==id):l.concat(id);S.prefs[w]=n;renderAll();
+  if(db)try{await db.doc('prefs/'+w).set({p:w,wants:n,at:Date.now()})}catch(er){toast('Nie zapisano: '+(er&&er.message||er))}else toast('Podgląd – zmiany nie są zapisywane')}
+ else if(el=g('data-em')){S.edit=el.dataset.em;renderAll()}
+ else if(el=g('data-reset')){const w=S.who;delete S.wdoc[w];renderAll();if(db)try{await db.doc(`avail/${wk(S.week)}_${w}`).delete()}catch(er){toast('Nie udało się: '+(er&&er.message||er))}}
+ else if(el=g('data-swap')){const id=el.dataset.swap;doSwap(id,$('#o-'+CSS.escape(id)).value,$('#i-'+CSS.escape(id)).value,$('#f-'+CSS.escape(id)).checked)}
+ else if(el=g('data-do')){const [c,o,i]=el.dataset.do.split('|');doSwap(c,o,i,false)}
+ else if(el=g('data-acc'))accept([el.dataset.acc]);
+ else if(el=g('data-accall'))accept(cfg.chars.map(c=>c.id));
+ else if(el=g('data-col')){const d=+el.dataset.col;fill(S.who,Array.from({length:24},(_,r)=>d*24+r))}
+ else if(el=g('data-row')){const r=+el.dataset.row;fill(S.who,Array.from({length:7},(_,d)=>d*24+r))}
+ else if(e.target.id==='clr'){if(Date.now()-S.clr>4000){S.clr=Date.now();toast('Kliknij jeszcze raz, żeby wyczyścić cały tydzień');return}S.clr=0;setH(S.who,'0'.repeat(168));renderAll()}
+ else if(e.target.id==='copy'){if(!db){toast('Podgląd – brak zapisanych tygodni');return}const pw=new Date(S.week);pw.setDate(pw.getDate()-7);
+  try{const s=await db.doc(`avail/${wk(pw)}_${S.who}`).get();if(!s.exists){toast('Brak dostępności z poprzedniego tygodnia');return}const h=String(s.data().h||'');S.edit='week';setH(S.who,h);renderAll();toast('Skopiowano')}catch(er){toast('Nie udało się: '+(er&&er.message||er))}}
+ else if(e.target.id==='addp'){const nm=$('#np').value.trim();if(!nm)return;let id=nm.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'gracz';while(P(id))id+='-2';const n=clone(cfg);n.players.push({id,name:nm});if(await saveCfg(n)){$('#np').value='';toast('Dodano '+nm)}}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='me'){S.me=t.value;ls.set('me',S.me);S.who=S.me||S.who;renderAll()}
+ else if(t.id==='who'){S.who=t.value;renderAll()}
+ else if(t.id==='rf')S.rf=+t.value;
+ else if(t.id==='rt')S.rt=+t.value;
+ else if(t.id==='rnw')S.nw=+t.value;
+ else if(t.id==='wkl'){const m=monday(new Date());m.setDate(m.getDate()+7*(+t.value));S.week=m;subWeek()}
+ else if(t.id==='drops'){S.drops=t.checked;renderAll()}
+ else if(t.id==='maxc'){const n=clone(cfg);n.maxClients=Math.max(1,Math.min(8,+t.value||3));saveCfg(n)}
+ else if(t.dataset.prio){const n=clone(cfg);n.chars.find(c=>c.id===t.dataset.prio).prio=t.value;saveCfg(n)}
+ else if(t.dataset.vip){const n=clone(cfg);n.chars.find(c=>c.id===t.dataset.vip).vip=t.checked;saveCfg(n)}
+});
+// Przeciąganie prostokąta: od kratki startowej do bieżącej
+const paintRect=t=>{const P0=S.paint,d0=Math.floor(P0.t0/24),r0=P0.t0%24,d1=Math.floor(t/24),r1=t%24;
+ const b=P0.orig.split('');for(let d=Math.min(d0,d1);d<=Math.max(d0,d1);d++)for(let r=Math.min(r0,r1);r<=Math.max(r0,r1);r++)b[d*24+r]=P0.val;
+ P0.buf=b;document.querySelectorAll('#ag td[data-t]').forEach(td=>td.classList.toggle('on',b[+td.dataset.t]==='1'))};
+document.addEventListener('pointerdown',e=>{const td=e.target.closest('#ag td[data-t]');if(!td)return;e.preventDefault();
+ const c0=cur(S.who),t=+td.dataset.t;S.paint={who:S.who,orig:c0,buf:c0.split(''),val:c0[t]==='1'?'0':'1',t0:t,last:-1};paintRect(t)});
+document.addEventListener('pointermove',e=>{if(!S.paint)return;const el=document.elementFromPoint(e.clientX,e.clientY);const td=el&&el.closest&&el.closest('#ag td[data-t]');if(td&&+td.dataset.t!==S.paint.last){S.paint.last=+td.dataset.t;paintRect(S.paint.last)}});
+const endPaint=()=>{if(!S.paint)return;const p=S.paint;S.paint=null;const h=p.buf.join('');if(h!==p.orig)setH(p.who,h);renderAll()};
+document.addEventListener('pointerup',endPaint);document.addEventListener('pointercancel',endPaint);
+setInterval(()=>{const a=document.activeElement;if(!S.paint&&$('#dlg').hidden&&!(a&&/SELECT|INPUT/.test(a.tagName)))renderAll()},60000);
+
+renderAll();
+(async()=>{
+ const to=setTimeout(()=>{if(!S.live)setSt('Czekam na serwer…')},10000);
+ try{db=await makeDb()}catch(e){db=null}
+ if(!db){clearTimeout(to);setSt('Podgląd – bez zapisu');return}
+ db.doc('cfg/main').onSnapshot(s=>{clearTimeout(to);S.live=true;const cached=s.metadata&&s.metadata.fromCache;if(!cached)S.fresh=true;
+  if(s.exists){cfg=clone(s.data());if(!cfg.players||!cfg.players.length||!cfg.chars)cfg=clone(DEF)}
+  setSt(S.fresh?'Na żywo':'Wczytywanie…');if(!S.paint&&$('#dlg').hidden)renderAll()},e=>{clearTimeout(to);setSt('Błąd bazy')});
+ db.collection('swaps').orderBy('at','desc').limit(40).onSnapshot(s=>{S.swaps=s.docs.map(d=>d.data());if(S.tab==='dev')renderAll()},()=>{});
+ unT=db.collection('avail').where('w','==',TPL).onSnapshot(s=>{const a={};s.docs.forEach(d=>{const x=d.data();if(x&&x.p)a[String(x.p)]=String(x.h||'')});S.tpl=a;if(!S.paint)renderAll()},()=>{});
+ db.collection('prefs').onSnapshot(s=>{const a={};s.docs.forEach(d=>{const x=d.data();if(x&&x.p&&Array.isArray(x.wants))a[String(x.p)]=x.wants.map(String)});S.prefs=a;if(!S.paint)renderAll()},()=>{});
+ subWeek();
+})();
+}
+</script>
+</body></html>

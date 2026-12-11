@@ -1,0 +1,17 @@
+{
+  "name": "warty-metin2",
+  "version": "1.0.0",
+  "description": "Grafik wart i dostępności drużyny Metin2",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "socket.io": "^4.8.1"
+  }
+}
